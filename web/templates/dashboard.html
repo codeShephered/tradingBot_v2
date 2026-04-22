@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AlgoTrader India — Dashboard</title>
+<style>
+  :root {
+    --bg:       #0d1117;
+    --card:     #161b22;
+    --border:   #30363d;
+    --green:    #3fb950;
+    --red:      #f85149;
+    --yellow:   #d29922;
+    --blue:     #58a6ff;
+    --muted:    #8b949e;
+    --text:     #e6edf3;
+    --paper:    #1f6feb;
+    --live:     #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, monospace; }
+
+  /* ── Header ─────────────────────────────────────────────────────── */
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .logo { font-size: 1.2rem; font-weight: 700; color: var(--blue); letter-spacing: 1px; }
+  .logo span { color: var(--green); }
+  .header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+  /* Mode Badge */
+  .mode-badge {
+    padding: 4px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 1px; border: none; cursor: pointer; transition: all .2s;
+  }
+  .mode-paper { background: var(--paper); color: #fff; }
+  .mode-live  { background: var(--red);   color: #fff; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(248,81,73,.6)} 50%{box-shadow:0 0 0 6px rgba(248,81,73,0)} }
+
+  /* Engine status */
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-gray  { background: var(--muted); }
+  .engine-status { font-size: 0.82rem; display: flex; align-items: center; }
+
+  /* Buttons */
+  .btn {
+    padding: 6px 16px; border-radius: 6px; border: none; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600; transition: opacity .2s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-green   { background: var(--green); color: #000; }
+  .btn-red     { background: var(--red);   color: #fff; }
+  .btn-yellow  { background: var(--yellow);color: #000; }
+  .btn-blue    { background: var(--blue);  color: #000; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-emergency {
+    background: var(--red); color: #fff; font-size: 0.9rem; padding: 8px 20px;
+    border-radius: 6px; border: none; cursor: pointer; font-weight: 700;
+    animation: pulse 1.5s infinite;
+  }
+
+  /* ── Layout ──────────────────────────────────────────────────────── */
+  main { padding: 20px 24px; display: grid; gap: 16px; }
+
+  /* ── Cards ───────────────────────────────────────────────────────── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .card-title {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin-bottom: 12px; font-weight: 600;
+  }
+
+  /* ── Spot Prices ─────────────────────────────────────────────────── */
+  .spot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .spot-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+  }
+  .spot-name { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .spot-price { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .spot-sub   { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+  .levels     { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .level-tag  {
+    font-size: 0.68rem; padding: 2px 8px; border-radius: 4px; font-weight: 600;
+  }
+  .level-s { background: rgba(248,81,73,.18); color: var(--red); }
+  .level-r { background: rgba(63,185,80,.18); color: var(--green); }
+
+  /* ── Positions ───────────────────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { color: var(--muted); font-weight: 600; text-align: left; padding: 6px 10px;
+       border-bottom: 1px solid var(--border); font-size: 0.72rem; text-transform: uppercase; }
+  td { padding: 8px 10px; border-bottom: 1px solid rgba(48,54,61,.6); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  .tag-open   { color: var(--green); font-weight: 700; }
+  .tag-closed { color: var(--muted); }
+  .pnl-pos    { color: var(--green); font-weight: 600; }
+  .pnl-neg    { color: var(--red);   font-weight: 600; }
+
+  /* ── P&L Strip ───────────────────────────────────────────────────── */
+  .pnl-strip {
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .pnl-box {
+    flex: 1; min-width: 160px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px;
+  }
+  .pnl-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .pnl-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* ── Log ─────────────────────────────────────────────────────────── */
+  .log-box {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; height: 280px; overflow-y: auto; font-family: 'Cascadia Code', monospace;
+    font-size: 0.73rem; line-height: 1.6;
+  }
+  .log-entry { display: flex; gap: 10px; padding: 1px 0; }
+  .log-ts    { color: #484f58; min-width: 155px; }
+  .log-level { min-width: 60px; font-weight: 700; }
+  .log-msg   { color: #c9d1d9; word-break: break-word; }
+  .level-INFO    { color: var(--blue); }
+  .level-WARNING { color: var(--yellow); }
+  .level-ERROR   { color: var(--red); }
+  .level-DEBUG   { color: #484f58; }
+
+  /* ── Alerts ──────────────────────────────────────────────────────── */
+  .alert-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
+  .alert-item { background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+                padding: 6px 10px; font-size: 0.78rem; }
+
+  /* ── Rules ───────────────────────────────────────────────────────── */
+  .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .rule-item  { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; }
+  .rule-name  { font-size: 0.72rem; color: var(--blue); font-weight: 700; margin-bottom: 6px; }
+
+  /* ── Responsive grid ─────────────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── Timestamp ───────────────────────────────────────────────────── */
+  #last-update { font-size: 0.72rem; color: var(--muted); }
+
+  /* ── Scrollbar ───────────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Modal ───────────────────────────────────────────────────────── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7);
+    z-index: 99; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 28px; max-width: 380px; width: 90%; text-align: center;
+  }
+  .modal h3 { color: var(--red); margin-bottom: 10px; font-size: 1.1rem; }
+  .modal p  { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+  .modal-btns { display: flex; gap: 10px; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- ─── Header ────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">Algo<span>Trader</span> India</div>
+  <div class="header-right">
+    <div class="engine-status">
+      <span class="dot" id="eng-dot"></span>
+      <span id="eng-label">Checking…</span>
+    </div>
+    <button class="btn btn-green"  onclick="startEngine()">▶ Start</button>
+    <button class="btn btn-outline" onclick="stopEngine()">⏹ Stop</button>
+    <button class="mode-badge" id="mode-btn" onclick="toggleMode()">PAPER</button>
+    <button class="btn-emergency"  onclick="showSquareOffModal()">🛑 SQUARE OFF ALL</button>
+  </div>
+</header>
+
+<!-- ─── Main ──────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Spot Prices -->
+  <div class="card">
+    <div class="card-title">📡 Live Spot Prices</div>
+    <div class="spot-grid" id="spot-grid">
+      <div class="spot-card"><div class="spot-name">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- P&L Strip -->
+  <div class="pnl-strip" id="pnl-strip">
+    <div class="pnl-box">
+      <div class="pnl-label">Total Realised P&L</div>
+      <div class="pnl-value" id="total-pnl">₹0</div>
+    </div>
+    <div class="pnl-box">
+      <div class="pnl-label">Open Positions</div>
+      <div class="pnl-value" id="open-count">0</div>
+    </div>
+    <div class="pnl-box">
+      <div class="pnl-label">Closed Trades Today</div>
+      <div class="pnl-value" id="closed-count">0</div>
+    </div>
+    <div class="pnl-box">
+      <div class="pnl-label">Last Updated</div>
+      <div class="pnl-value" style="font-size:.9rem" id="last-update">—</div>
+    </div>
+  </div>
+
+  <!-- Open Positions -->
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>📂 Open Positions</span>
+    </div>
+    <div id="positions-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Instrument</th><th>Strike</th><th>Entry Time</th>
+            <th>Entry Spot</th><th>Entry Premium</th><th>Cur. Premium</th>
+            <th>Target</th><th>SL</th><th>Unrealised P&L</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="positions-body">
+          <tr><td colspan="10" style="color:var(--muted);text-align:center;padding:20px">No open positions</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="grid-2">
+
+    <!-- Closed Trades -->
+    <div class="card">
+      <div class="card-title">✅ Closed Trades (Last 20)</div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Instrument</th><th>Strike</th><th>Entry</th><th>Exit</th>
+              <th>P&L</th><th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="closed-body">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px">No closed trades</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="card">
+      <div class="card-title">🔔 Recent Alerts</div>
+      <div class="alert-list" id="alert-list">
+        <div style="color:var(--muted);font-size:.8rem">No alerts yet</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Rules Display -->
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>📋 Active Rules (from Rule.txt)</span>
+      <button class="btn btn-blue" onclick="reloadRules()" style="font-size:.7rem;padding:4px 10px">↻ Reload</button>
+    </div>
+    <div class="rules-grid" id="rules-grid">
+      <div style="color:var(--muted);font-size:.8rem">Loading rules…</div>
+    </div>
+  </div>
+
+  <!-- Trade Log -->
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>📜 Trade Log</span>
+      <button class="btn btn-outline" onclick="loadLogs()" style="font-size:.7rem;padding:4px 10px">↻ Refresh</button>
+    </div>
+    <div class="log-box" id="log-box">
+      <div style="color:var(--muted)">Loading logs…</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ─── Square-off Confirm Modal ──────────────────────────────────────── -->
+<div class="modal-overlay" id="sq-modal">
+  <div class="modal">
+    <h3>⚠️ Confirm Square Off All</h3>
+    <p>This will immediately close ALL open positions at market price.<br>This action cannot be undone.</p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-red"     onclick="doSquareOffAll()">Confirm Square Off</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────
+let refreshTimer = null;
+
+// ─── Init ──────────────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  refresh();
+  loadLogs();
+  refreshTimer = setInterval(refresh, 5000);
+  setInterval(loadLogs, 10000);
+});
+
+// ─── Refresh Status ────────────────────────────────────────────────────
+async function refresh() {
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    renderStatus(d);
+  } catch(e) {
+    console.error("Status fetch failed:", e);
+  }
+}
+
+function renderStatus(d) {
+  // Engine dot
+  const dot   = document.getElementById("eng-dot");
+  const label = document.getElementById("eng-label");
+  if (d.engine_running) {
+    dot.className = "dot dot-green";
+    label.textContent = "Engine Running";
+  } else {
+    dot.className = "dot dot-gray";
+    label.textContent = "Engine Stopped";
+  }
+
+  // Mode badge
+  const modeBtn = document.getElementById("mode-btn");
+  modeBtn.textContent = d.mode;
+  modeBtn.className   = "mode-badge " + (d.mode === "LIVE" ? "mode-live" : "mode-paper");
+
+  // Spot prices
+  renderSpots(d.spot_prices, d.rules);
+
+  // P&L strip
+  const pnl = d.total_pnl;
+  const pnlEl = document.getElementById("total-pnl");
+  pnlEl.textContent = "₹" + pnl.toLocaleString("en-IN", {maximumFractionDigits:0});
+  pnlEl.className   = "pnl-value " + (pnl >= 0 ? "pnl-pos" : "pnl-neg");
+  document.getElementById("open-count").textContent   = Object.keys(d.positions || {}).length;
+  document.getElementById("closed-count").textContent = (d.closed_trades || []).length;
+  document.getElementById("last-update").textContent  = d.last_update || "—";
+
+  // Positions
+  renderPositions(d.positions || []);
+
+  // Closed trades
+  renderClosed(d.closed_trades || []);
+
+  // Alerts
+  renderAlerts(d.alerts || []);
+
+  // Rules
+  renderRules(d.rules || {});
+}
+
+// ─── Spot Prices ────────────────────────────────────────────────────────
+function renderSpots(spots, rules) {
+  const grid = document.getElementById("spot-grid");
+  if (!spots || !Object.keys(spots).length) {
+    grid.innerHTML = '<div class="spot-card"><div class="spot-name">Waiting for market data…</div></div>';
+    return;
+  }
+  let html = "";
+  for (const [instr, price] of Object.entries(spots)) {
+    const r = (rules && rules[instr]) || {};
+    const supports = (r.support || []).map(l =>
+      `<span class="level-tag level-s">S ${l}</span>`).join("");
+    const resists  = (r.resistance || []).map(l =>
+      `<span class="level-tag level-r">R ${l}</span>`).join("");
+    html += `
+      <div class="spot-card">
+        <div class="spot-name">${instr.replace("BANKNIFTY","BANK NIFTY")} SPOT</div>
+        <div class="spot-price">${price.toLocaleString("en-IN", {maximumFractionDigits:2})}</div>
+        <div class="levels">${supports}${resists}</div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+// ─── Positions Table ────────────────────────────────────────────────────
+function renderPositions(positions) {
+  const tbody = document.getElementById("positions-body");
+  if (!positions.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);text-align:center;padding:20px">No open positions</td></tr>';
+    return;
+  }
+  tbody.innerHTML = positions.map(p => {
+    const pnl = p.current_pnl || 0;
+    const pnlClass = pnl >= 0 ? "pnl-pos" : "pnl-neg";
+    const pnlSign  = pnl >= 0 ? "+" : "";
+    const curPrem  = p.current_premium ? `₹${p.current_premium.toFixed(0)}` : "—";
+    return `
+      <tr>
+        <td><b>${p.instrument}${p.strike}${p.type}</b></td>
+        <td>${p.strike}</td>
+        <td style="font-size:.75rem">${p.entry_time}</td>
+        <td>${p.entry_spot?.toFixed(0)}</td>
+        <td>₹${p.entry_premium?.toFixed(0)}</td>
+        <td>${curPrem}</td>
+        <td style="color:var(--green)">${p.target_spot?.toFixed(0)}</td>
+        <td style="color:var(--red)">${p.stop_spot?.toFixed(0)}</td>
+        <td class="${pnlClass}">${pnlSign}₹${Math.abs(pnl).toLocaleString("en-IN",{maximumFractionDigits:0})}</td>
+        <td>
+          <button class="btn btn-red" style="font-size:.72rem;padding:4px 10px"
+            onclick="squareOffOne('${p.trade_id}')">Exit</button>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+// ─── Closed Trades ──────────────────────────────────────────────────────
+function renderClosed(trades) {
+  const tbody = document.getElementById("closed-body");
+  if (!trades.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px">No closed trades</td></tr>';
+    return;
+  }
+  tbody.innerHTML = [...trades].reverse().map(t => {
+    const pnl = t.pnl || 0;
+    const cls = pnl >= 0 ? "pnl-pos" : "pnl-neg";
+    const sgn = pnl >= 0 ? "+" : "";
+    return `
+      <tr>
+        <td><b>${t.instrument}${t.strike}CE</b></td>
+        <td>${t.strike}</td>
+        <td>₹${t.entry_premium?.toFixed(0)}</td>
+        <td>₹${t.exit_premium?.toFixed(0) || "—"}</td>
+        <td class="${cls}">${sgn}₹${Math.abs(pnl).toLocaleString("en-IN",{maximumFractionDigits:0})}</td>
+        <td style="font-size:.72rem;color:var(--muted);max-width:200px;word-break:break-word">${t.exit_reason || "—"}</td>
+      </tr>`;
+  }).join("");
+}
+
+// ─── Alerts ─────────────────────────────────────────────────────────────
+function renderAlerts(alerts) {
+  const el = document.getElementById("alert-list");
+  if (!alerts.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:.8rem">No alerts yet</div>';
+    return;
+  }
+  el.innerHTML = alerts.map(a =>
+    `<div class="alert-item">${a}</div>`).join("");
+}
+
+// ─── Rules ───────────────────────────────────────────────────────────────
+function renderRules(rules) {
+  const grid = document.getElementById("rules-grid");
+  if (!Object.keys(rules).length) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:.8rem">No rules loaded</div>';
+    return;
+  }
+  let html = "";
+  for (const [instr, r] of Object.entries(rules)) {
+    const sup = (r.support || []).join(" → ");
+    const res = (r.resistance || []).join(" → ");
+    html += `
+      <div class="rule-item">
+        <div class="rule-name">${instr.replace("BANKNIFTY","BANK NIFTY")}</div>
+        <div style="font-size:.72rem;color:var(--red);margin-bottom:3px">🔴 Support: ${sup}</div>
+        <div style="font-size:.72rem;color:var(--green)">🟢 Resistance: ${res}</div>
+      </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+// ─── Log ─────────────────────────────────────────────────────────────────
+async function loadLogs() {
+  try {
+    const r = await fetch("/api/logs?n=80");
+    const d = await r.json();
+    const box = document.getElementById("log-box");
+    if (!d.logs.length) { box.innerHTML = '<div style="color:var(--muted)">No log entries yet</div>'; return; }
+    box.innerHTML = d.logs.map(l => `
+      <div class="log-entry">
+        <span class="log-ts">${l.timestamp}</span>
+        <span class="log-level level-${l.level.trim()}">${l.level.trim()}</span>
+        <span class="log-msg">${escHtml(l.message)}</span>
+      </div>`).join("");
+    box.scrollTop = box.scrollHeight;
+  } catch(e) {}
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ─── Engine Controls ─────────────────────────────────────────────────────
+async function startEngine() {
+  const r = await fetch("/api/engine/start", {method:"POST"});
+  const d = await r.json();
+  alert(d.message);
+  refresh();
+}
+async function stopEngine() {
+  if (!confirm("Stop the trading engine? No new trades will be placed.")) return;
+  const r = await fetch("/api/engine/stop", {method:"POST"});
+  const d = await r.json();
+  alert(d.message);
+  refresh();
+}
+
+// ─── Mode Toggle ─────────────────────────────────────────────────────────
+async function toggleMode() {
+  const current = document.getElementById("mode-btn").textContent.trim();
+  if (current === "PAPER") {
+    if (!confirm("⚠️ Switch to LIVE trading mode?\n\nThis will place REAL orders. Make sure Kite API credentials are set in config.py.")) return;
+  }
+  const r = await fetch("/api/toggle_mode", {method:"POST"});
+  const d = await r.json();
+  refresh();
+}
+
+// ─── Square Off ──────────────────────────────────────────────────────────
+function showSquareOffModal() { document.getElementById("sq-modal").classList.add("show"); }
+function closeModal()         { document.getElementById("sq-modal").classList.remove("show"); }
+
+async function doSquareOffAll() {
+  closeModal();
+  const r = await fetch("/api/squareoff", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+  const d = await r.json();
+  refresh();
+}
+
+async function squareOffOne(tradeId) {
+  if (!confirm(`Square off trade ${tradeId}?`)) return;
+  const r = await fetch("/api/squareoff", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({trade_id: tradeId})
+  });
+  const d = await r.json();
+  refresh();
+}
+
+// ─── Reload Rules ─────────────────────────────────────────────────────────
+async function reloadRules() {
+  const r = await fetch("/api/reload_rules", {method:"POST"});
+  const d = await r.json();
+  renderRules(d.rules || {});
+}
+</script>
+</body>
+</html>

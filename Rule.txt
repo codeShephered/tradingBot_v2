@@ -1,0 +1,9 @@
+NIFTY SPOT:
+Support level: 24250 , 24180, 24100
+Resistance level: 24390, 24450, 24530
+Bias: BOTH
+
+BANK NIFTY SPOT:
+Support level:  56400, 56250, 56080
+Resistance level:  56720, 56900, 57060
+Bias: BOTH

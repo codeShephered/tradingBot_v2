@@ -1,0 +1,8 @@
+flask>=3.0.0
+yfinance>=0.2.40
+requests>=2.31.0
+pytz>=2024.1
+
+# ─── LIVE TRADING ONLY (optional) ───────────────────────────────────
+# Uncomment below if you use Zerodha Kite Connect for live trading:
+# kiteconnect>=4.2.0
